@@ -1,18 +1,23 @@
 /*
  * Shared base for every UI component. Two decisions live here:
- *  1. Light DOM (`createRenderRoot` returns `this`) so the global stylesheet and
- *     cross-tree queries work.
- *  2. Auto-cleaned event subscriptions — `listen()` registers an unsubscribe that
- *     is run on disconnect, so components never leak controller listeners.
+ *
+ *  1. LIGHT DOM (`createRenderRoot` returns `this`). Not just a convenience: every
+ *     animation in this game is a document-level `@keyframes`, and keyframes do NOT
+ *     cross a shadow boundary. A component with its own shadow root would reference
+ *     `spd-flip` / `spd-shake` / `spd-slam` and silently animate nothing — a bug
+ *     that renders perfectly and only looks slightly dead.
+ *
+ *  2. Auto-cleaned event subscriptions — `listen()` registers an unsubscribe that is
+ *     run on disconnect, so components never leak controller listeners.
  */
 
 import { LitElement } from "lit";
 import type { Emitter } from "../../game/emitter";
 
-export class GameElement extends LitElement {
+export class SpardleElement extends LitElement {
   private subs: Array<() => void> = [];
 
-  /** Light DOM — the app is single-theme and uses one global stylesheet. */
+  /** Light DOM — see the note at the top of this file. */
   protected override createRenderRoot(): HTMLElement {
     return this;
   }

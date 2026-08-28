@@ -1,0 +1,530 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   SPARDLE — animations and shared controls.
+   Ported from the legacy plugin's wwwroot/css/spardle-theme.css.
+
+   Every animation here is defined at DOCUMENT level, which is why the whole UI is
+   light DOM: `@keyframes` do not cross a shadow boundary, so a shadow-DOM
+   component referencing `spd-flip` would animate nothing, silently.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Tile reveal ──────────────────────────────────────────────────────────
+   The flip and the colour change are separate animations on the same element,
+   both 0.55s: `spd-flip` rotates, and one of the three `spd-reveal-*` swaps the
+   colours at the 50% mark, so the new colour is hidden behind the edge-on tile
+   until the flip is halfway through. */
+
+@keyframes spd-flip {
+  0% {
+    transform: rotateX(0);
+    filter: brightness(1);
+  }
+  49% {
+    transform: rotateX(-90deg);
+    filter: brightness(0.35);
+  }
+  50% {
+    transform: rotateX(-90deg);
+    filter: brightness(0.35);
+  }
+  100% {
+    transform: rotateX(0);
+    filter: brightness(1);
+  }
+}
+
+@keyframes spd-reveal-correct {
+  0%,
+  49% {
+    background: var(--spd-bg-2);
+    color: var(--spd-ink);
+    border-color: var(--spd-border-strong);
+    box-shadow: calc(var(--spd-tile-shadow, 3px) * 0.75) calc(var(--spd-tile-shadow, 3px) * 0.75) 0
+      rgba(0, 0, 0, 0.7);
+  }
+  50%,
+  100% {
+    background: var(--spd-correct);
+    color: var(--spd-correct-ink);
+    border-color: #000;
+    box-shadow:
+      var(--spd-tile-shadow, 4px) var(--spd-tile-shadow, 4px) 0 rgba(0, 0, 0, 0.85),
+      0 0 calc(var(--spd-tile-size, 56px) * 0.28) var(--spd-correct-glow);
+  }
+}
+
+@keyframes spd-reveal-present {
+  0%,
+  49% {
+    background: var(--spd-bg-2);
+    color: var(--spd-ink);
+    border-color: var(--spd-border-strong);
+    box-shadow: calc(var(--spd-tile-shadow, 3px) * 0.75) calc(var(--spd-tile-shadow, 3px) * 0.75) 0
+      rgba(0, 0, 0, 0.7);
+  }
+  50%,
+  100% {
+    background: var(--spd-present);
+    color: var(--spd-present-ink);
+    border-color: #000;
+    box-shadow:
+      var(--spd-tile-shadow, 4px) var(--spd-tile-shadow, 4px) 0 rgba(0, 0, 0, 0.85),
+      0 0 calc(var(--spd-tile-size, 56px) * 0.24) var(--spd-present-glow);
+  }
+}
+
+@keyframes spd-reveal-absent {
+  0%,
+  49% {
+    background: var(--spd-bg-2);
+    color: var(--spd-ink);
+    border-color: var(--spd-border-strong);
+    box-shadow: calc(var(--spd-tile-shadow, 3px) * 0.75) calc(var(--spd-tile-shadow, 3px) * 0.75) 0
+      rgba(0, 0, 0, 0.7);
+  }
+  50%,
+  100% {
+    background: var(--spd-absent);
+    color: var(--spd-absent-ink);
+    border-color: transparent;
+    box-shadow: calc(var(--spd-tile-shadow, 3px) * 0.75) calc(var(--spd-tile-shadow, 3px) * 0.75) 0
+      rgba(0, 0, 0, 0.6);
+  }
+}
+
+/* ── Feedback ─────────────────────────────────────────────────────────── */
+
+/* Invalid guess. Amplitude scales with tile size so it reads the same on a
+   5-tile board and a 40-tile one. */
+@keyframes spd-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  15% {
+    transform: translateX(calc(var(--spd-tile-size, 56px) * -0.12));
+  }
+  30% {
+    transform: translateX(calc(var(--spd-tile-size, 56px) * 0.1));
+  }
+  45% {
+    transform: translateX(calc(var(--spd-tile-size, 56px) * -0.08));
+  }
+  60% {
+    transform: translateX(calc(var(--spd-tile-size, 56px) * 0.06));
+  }
+  75% {
+    transform: translateX(calc(var(--spd-tile-size, 56px) * -0.03));
+  }
+  90% {
+    transform: translateX(calc(var(--spd-tile-size, 56px) * 0.02));
+  }
+}
+
+@keyframes spd-pulse-correct {
+  0%,
+  100% {
+    box-shadow:
+      var(--spd-tile-shadow, 4px) var(--spd-tile-shadow, 4px) 0 rgba(0, 0, 0, 0.8),
+      0 0 0 0 var(--spd-correct-glow);
+  }
+  50% {
+    box-shadow:
+      var(--spd-tile-shadow, 4px) var(--spd-tile-shadow, 4px) 0 rgba(0, 0, 0, 0.8),
+      0 0 calc(var(--spd-tile-size, 56px) * 0.42) calc(var(--spd-tile-size, 56px) * 0.1)
+        var(--spd-correct-glow);
+  }
+}
+
+@keyframes spd-pulse-danger {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 46, 99, 0.6);
+  }
+  50% {
+    box-shadow: 0 0 20px 6px rgba(255, 46, 99, 0.6);
+  }
+}
+
+/* The cyan halo around the row you are typing into. */
+@keyframes spd-row-current {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgba(0, 209, 255, 0.75),
+      0 0 22px 2px rgba(0, 209, 255, 0.3),
+      0 0 52px 8px rgba(0, 209, 255, 0.08);
+  }
+  50% {
+    box-shadow:
+      0 0 0 3px rgba(0, 209, 255, 1),
+      0 0 40px 8px rgba(0, 209, 255, 0.6),
+      0 0 90px 20px rgba(0, 209, 255, 0.18);
+  }
+}
+
+@keyframes spd-key-press {
+  0% {
+    transform: translate(0, 0);
+    box-shadow: 3px 3px 0 #000;
+  }
+  50% {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 #000;
+  }
+  100% {
+    transform: translate(0, 0);
+    box-shadow: 3px 3px 0 #000;
+  }
+}
+
+/* ── Entrances ────────────────────────────────────────────────────────── */
+
+@keyframes spd-slam {
+  0% {
+    transform: scale(2.4) skewX(-12deg);
+    opacity: 0;
+    filter: blur(8px);
+    letter-spacing: 0.4em;
+  }
+  70% {
+    transform: scale(0.92) skewX(0);
+    opacity: 1;
+    filter: blur(0);
+    letter-spacing: -0.01em;
+  }
+  100% {
+    transform: scale(1) skewX(0);
+    opacity: 1;
+    filter: blur(0);
+    letter-spacing: 0;
+  }
+}
+
+@keyframes spd-slam-subtle {
+  0% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(0.95);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes spd-count-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+    color: var(--spd-warn);
+  }
+  40% {
+    transform: scale(1.2);
+    opacity: 1;
+    color: var(--spd-ink);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+    color: var(--spd-ink);
+  }
+}
+
+@keyframes spd-bounce-in {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes spd-scan {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  50% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes spd-mount-top {
+  0% {
+    transform: translateY(-120%);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(6px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes spd-mount-bottom {
+  0% {
+    transform: translateY(120%);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(-6px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes spd-mount-right {
+  0% {
+    transform: translateX(60px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes spd-tile-cascade {
+  0% {
+    transform: scale(0.2) translateY(-30px);
+    opacity: 0;
+    filter: blur(6px);
+  }
+  60% {
+    transform: scale(1.08) translateY(0);
+    opacity: 1;
+    filter: blur(0);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+/* The between-rounds curtain. Rounds 2+ get this instead of a full RoundIntro,
+   which is what the legacy engine did — `EnterRoundIntro` is only ever called
+   from start. */
+@keyframes spd-spar-flash {
+  0% {
+    transform: scale(3.4) skewX(-18deg);
+    opacity: 0;
+    filter: blur(18px);
+    letter-spacing: 0.9em;
+  }
+  20% {
+    transform: scale(1.25) skewX(-6deg);
+    opacity: 1;
+    filter: blur(0);
+    letter-spacing: 0.05em;
+  }
+  55% {
+    transform: scale(1) skewX(0);
+    opacity: 1;
+    filter: blur(0);
+    letter-spacing: 0;
+  }
+  85% {
+    transform: scale(1.1);
+    opacity: 1;
+    filter: blur(0.5px);
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+    filter: blur(12px);
+  }
+}
+
+@keyframes spd-spar-scrim {
+  0% {
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Buttons — 3D hard-shadow arcade
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.spd-btn {
+  font-family: var(--spd-font-display);
+  font-size: 0.95rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 3px solid #000;
+  border-radius: 4px;
+  box-shadow: 5px 5px 0 #000;
+  transition:
+    transform 0.08s,
+    box-shadow 0.08s,
+    background-color 0.15s;
+  cursor: pointer;
+  padding: 12px 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  white-space: nowrap;
+  background: #fff;
+  color: #000;
+  user-select: none;
+}
+
+.spd-btn:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0 #000;
+}
+
+.spd-btn:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 2px 2px 0 #000;
+}
+
+.spd-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  box-shadow: 2px 2px 0 #000;
+  transform: none;
+  filter: grayscale(40%);
+}
+
+.spd-btn-primary {
+  background: var(--spd-correct);
+  color: var(--spd-correct-ink);
+}
+.spd-btn-danger {
+  background: var(--spd-danger);
+  color: #fff;
+}
+.spd-btn-warn {
+  background: var(--spd-warn);
+  color: var(--spd-present-ink);
+}
+
+.spd-btn-ghost {
+  background: transparent;
+  color: var(--spd-ink);
+  border-color: var(--spd-border-strong);
+  box-shadow: none;
+}
+.spd-btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+  transform: none;
+  box-shadow: none;
+}
+
+.spd-btn-lg {
+  font-size: clamp(1rem, 3vw, 1.3rem);
+  padding: 18px 36px;
+  box-shadow: 7px 7px 0 #000;
+}
+.spd-btn-lg:hover:not(:disabled) {
+  box-shadow: 9px 9px 0 #000;
+}
+
+.spd-btn-sm {
+  font-size: 0.75rem;
+  padding: 6px 12px;
+  box-shadow: 3px 3px 0 #000;
+  border-width: 2px;
+}
+.spd-btn-sm:hover:not(:disabled) {
+  box-shadow: 5px 5px 0 #000;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Chips / pills
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.spd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  font-family: var(--spd-font-body);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--spd-ink);
+  background: var(--spd-bg-panel);
+  border: 1px solid var(--spd-border-strong);
+  border-radius: 999px;
+}
+
+.spd-chip-correct {
+  background: var(--spd-correct);
+  color: var(--spd-correct-ink);
+  border-color: transparent;
+}
+.spd-chip-warn {
+  background: var(--spd-warn);
+  color: var(--spd-present-ink);
+  border-color: transparent;
+}
+.spd-chip-danger {
+  background: var(--spd-danger);
+  color: #fff;
+  border-color: transparent;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Typography utilities
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.spd-display {
+  font-family: var(--spd-font-display);
+  letter-spacing: 0.02em;
+}
+.spd-mono {
+  font-family: var(--spd-font-tile);
+}
+.spd-body {
+  font-family: var(--spd-font-body);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Reduced motion
+   Kills every decorative animation but keeps the FUNCTIONAL ones legible:
+   a tile still changes colour, it just does not flip to get there.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

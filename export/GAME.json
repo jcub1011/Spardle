@@ -1,19 +1,23 @@
 {
   "$schema": "https://raw.githubusercontent.com/jcub1011/KnockBox-Games-Marketplace/refs/heads/main/schemas/plugin.schema.json",
-  "id": "knockbox-game-template",
-  "name": "KnockBox Game Template",
-  "version": "0.1.0",
-  "description": "A starter template for building server-authoritative KnockBox games.",
-  "author": { "name": "Your Name" },
+  "id": "jcub1011-Spardle",
+  "name": "Spardle",
+  "version": "1.0.0",
+  "description": "Head-to-head word combat: competitive Wordle with dynamic word lengths, custom word pools and arena rules.",
+  "author": { "name": "jcub1011" },
   "license": "MIT",
-  "homepage": "https://github.com/your-name/your-game",
-  "bugs": "https://github.com/your-name/your-game/issues",
+  "homepage": "https://github.com/jcub1011/Spardle",
+  "bugs": "https://github.com/jcub1011/Spardle/issues",
   "contentRating": "everyone",
-  "minAppVersion": "1.0.0",
+  "minAppVersion": "0.1.0",
   "entry": "index.html",
   "thumbnail": "thumb.svg",
   "minPlayers": 1,
-  "maxPlayers": 8,
-  "tags": ["template", "example"],
-  "serverAuthority": "authority.js"
+  "maxPlayers": 20,
+  "tags": ["word-game", "party", "multiplayer", "competitive"],
+  "serverAuthority": "authority.js",
+  "authorityWords": {
+    "nyt": { "file": "assets/words-nyt.txt", "caseInsensitive": true },
+    "full": { "file": "assets/words-full.txt", "caseInsensitive": true }
+  }
 }

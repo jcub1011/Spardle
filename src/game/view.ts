@@ -1,35 +1,63 @@
 /*
- * MatchView — the CLIENT-side replica of the authoritative state.
+ * The client's replica of the projected state.
  *
- * This is the guest half of the KBAuthority model contract. In server-authority
- * mode every client is a guest, so only `applyPatch` / `applySnapshot` are ever
- * called: the client ADOPTS state, it never computes it. There is deliberately no
- * mutator here — changing shared state means sending an intent and waiting for the
- * authority to publish the result.
+ * In `perRecipient` mode `KBAuthority` owns the rendered object itself
+ * (`currentView`) and calls NONE of the model's methods — so unlike the template's
+ * broadcast-mode `MatchView`, this class exists only to supply
+ * `DEFAULT_MATCH_STATE` for the window before the first snapshot arrives, and to
+ * satisfy the model parameter `KBAuthority`'s constructor still requires.
  *
- * No emitter: KBAuthority already fires `state-changed` after calling either
- * method, and AuthorityController re-emits it. Keeping this dumb keeps
- * `src/game/` free of any addon import and trivially unit-testable.
+ * There is deliberately no mutator. Changing shared state means sending an intent
+ * and waiting for the authority to publish the result; `currentView` is also
+ * deep-frozen under the local testing plugin, so a stray write throws rather than
+ * silently diverging from the server.
  */
 
-import type { MatchState, Patch } from "./types";
+import { DEFAULT_SETTINGS } from "./settings";
+import type { MatchState } from "./types";
+
+/**
+ * What the UI renders before the authority's first snapshot lands.
+ *
+ * `phase: "Lobby"` and an empty roster, so the first paint is the lobby's "waiting
+ * for players" state rather than a flash of an empty game board.
+ */
+export const DEFAULT_MATCH_STATE: MatchState = {
+  phase: "Lobby",
+  currentRound: 0,
+  totalRounds: DEFAULT_SETTINGS.totalRounds,
+  serverNow: 0,
+  phaseExpiresAt: null,
+  roundStartedAt: null,
+  settings: { ...DEFAULT_SETTINGS },
+  availableLengths: [],
+  customWordPoolCount: 0,
+  wordLength: DEFAULT_SETTINGS.targetWordLength,
+  maxGuesses: 6,
+  answer: null,
+  you: null,
+  isObserver: false,
+  opponents: [],
+  lastRoundOutcomes: null,
+  standings: [],
+  winnerId: null,
+};
 
 export class MatchView {
-  private _state: MatchState = { phase: "Lobby", players: [], winnerId: null };
+  private _state: MatchState = DEFAULT_MATCH_STATE;
 
   /** The latest state the authority published. Treat it as read-only. */
   get state(): Readonly<MatchState> {
     return this._state;
   }
 
-  /** Full state, on join / reconnect / after a rejected intent. */
+  /**
+   * Full state, on join / reconnect. Unused in per-recipient mode — `KBAuthority`
+   * keeps the adopted snapshot in `currentView` instead — but implemented so the
+   * class is a valid `KBModel` and so a broadcast-mode variant of this game would
+   * work without changes here.
+   */
   applySnapshot(state: MatchState): void {
     this._state = state;
-  }
-
-  /** A broadcast delta. Patches are absolute (see `types.ts`), so this template
-   *  replaces wholesale. A narrower Patch type would merge here instead. */
-  applyPatch(patch: Patch): void {
-    this._state = patch;
   }
 }

@@ -1,81 +1,148 @@
 /*
  * THE AUTHORITY MODULE — the KnockBox SERVER runs this, sandboxed, one instance
- * per lobby. It is the entry point bundled to `dist/authority.js` and named by
- * `export/GAME.json`'s `"serverAuthority": "authority.js"`.
+ * per lobby. Bundled to `dist/authority.js` and named by `export/GAME.json`'s
+ * `"serverAuthority": "authority.js"`.
  *
  * What that means in practice:
- *   - This is the ONLY place the match state actually changes. Clients send
- *     intents and render what comes back; a modified client cannot cheat, because
- *     it never holds the truth.
+ *   - This is the ONLY place the match state changes. Clients send intents and
+ *     render what comes back, so a modified client cannot cheat — and, for this
+ *     game specifically, cannot read the answer, because it never holds it.
  *   - The session survives the lobby creator leaving. No browser is the host.
- *   - There is no DOM, no console, no fetch, no timers, and NO `Date` — the
- *     sandbox deletes it. `kb.now()` is the clock. `kb.log.*` is the log.
- *   - It must bundle to a SINGLE file with no top-level imports: the server
- *     configures no module loader. `npm run build:authority` inlines everything
- *     it imports from `src/game/`, and `npm run export:game` re-checks that.
+ *   - No DOM, no console, no fetch, no timers, and NO `Date` — the sandbox deletes
+ *     it. `kb.now()` is the clock, `kb.log.*` is the log, `kb.words.*` is the
+ *     dictionary. (`Math.random` IS available, which is where `rng` comes from.)
+ *   - It must bundle to a SINGLE file with no top-level imports; the server
+ *     configures no module loader.
  *
- * The rules themselves live in `src/game/rules.ts` so they stay independently
- * testable; this file is the thin adapter that owns the state and the lobby
- * lifecycle. Canonical reference: `KnockBox-Games/games/tictactoe-server/authority.js`.
+ * This file is deliberately thin: it owns the state object and the platform
+ * lifecycle, and everything else lives in `src/game/` so it stays testable without
+ * a `kb`. Legacy counterpart: the outer shell of `SpardleEngine` +
+ * `SpardleState.Execute`.
  */
 
-import { addPlayer, applyIntent, createState, removePlayer } from "../game/rules";
-import type { MatchState, Patch, PlayerInfo } from "../game/types";
+import { projectSnapshot } from "../game/project";
+import {
+  applyIntent as applyGameIntent,
+  createState,
+  handlePlayerJoined,
+  handlePlayerLeft,
+  setAvailableLengths,
+  tick as tickGame,
+} from "../game/rules";
+import type { SpardleState } from "../game/state";
+import type { MatchState, PlayerInfo } from "../game/types";
+import { probeAvailableLengths } from "../game/wordQueue";
 import type { Authority, AuthorityConfig, Kb } from "./kb";
 
 export function createAuthority(kb: Kb): Authority {
-  let state: MatchState = createState([]);
-  let ownerId: string | null = null;
+  let state: SpardleState = createState([]);
 
-  /** Close the lobby once a match is under way; reopen when it isn't. */
+  /**
+   * Joins are open in the lobby and closed the moment a match starts.
+   *
+   * Stricter than the template's "closed only while Playing": Spardle freezes its
+   * participant roster and picks every answer at `start`, so someone joining during
+   * `RoundIntro` or `RoundResults` would be in the roster but not in
+   * `matchParticipants` — visible, unable to score, and absent from the standings.
+   * Closing for the whole match is the honest gate.
+   */
   function updateJoinGate(): void {
-    kb.setLobbyOpen(state.phase !== "Playing");
+    kb.setLobbyOpen(state.phase === "Lobby");
   }
+
+  /**
+   * Integer in `[0, max)`.
+   *
+   * `Math.random` is one of the few ambient globals the sandbox leaves in place
+   * (unlike `Date`), and the module is server-side, so there is nothing to gain
+   * from a seeded generator here — the word queue must be unpredictable to clients,
+   * which it is by virtue of never being sent to them.
+   */
+  const rng = (max: number): number => (max > 0 ? Math.floor(Math.random() * max) : 0);
 
   return {
     init(players: PlayerInfo[]): void {
       state = createState(players);
-      ownerId = players.length > 0 ? players[0].id : null;
+
+      // Probe ONCE. 64 `countOfLength` calls against the shared dictionary, whose
+      // result the client cannot compute for itself (it has no `kb.words`) but its
+      // lobby length dropdowns need. Doing it per projection would repeat 64 CLR
+      // calls per member per broadcast for a value that never changes.
+      setAvailableLengths(state, probeAvailableLengths(kb.words));
+
       updateJoinGate();
-      kb.log.info(`match authority started with ${players.length} player(s) at ${kb.now()}`);
+      kb.log.info(
+        `spardle authority started: ${players.length} player(s), ` +
+          `${state.availableLengths.length} dictionary lengths, at ${kb.now()}`,
+      );
     },
 
-    applyIntent(fromId: string, action: unknown): Patch | null {
-      const patch = applyIntent(state, fromId, action);
-      // A null patch means REJECTED: nothing is broadcast at all and the client
-      // re-converges on the next state it receives. Don't try to report an error
-      // back here — there is no round-trip.
-      if (patch === null) return null;
-      updateJoinGate();
-      if (state.phase === "GameOver") kb.log.info(`match won by ${String(state.winnerId)}`);
-      return patch;
+    applyIntent(fromId: string, action: unknown): MatchState | null {
+      const previousPhase = state.phase;
+      const changed = applyGameIntent(state, fromId, action, kb.words, kb.now(), rng);
+
+      // `false` means REJECTED: nothing is broadcast and the client re-converges on
+      // the next state it receives. Note a refused GUESS returns `true`, because it
+      // recorded a `rejection` the author needs to see — the platform gives us no
+      // error round-trip, so the toast has to ride the projection.
+      if (!changed) return null;
+
+      if (state.phase !== previousPhase) {
+        updateJoinGate();
+        if (state.phase === "GameOver") {
+          kb.log.info(`spardle match finished; winner ${String(state.winnerId)}`);
+        }
+      }
+
+      // In per-recipient mode this VALUE is discarded — the server re-projects per
+      // member — so it only has to be non-null. Projected for the sender anyway so
+      // the return type stays honest and a broadcast-mode variant would work.
+      return projectSnapshot(state, fromId, kb.now());
     },
 
-    snapshot(): MatchState {
-      // `forPlayerId` is unused: this game has no hidden information, so every
-      // player sees the same state. For a hidden-info game set
-      // `config.perRecipient = true` and project per player from that argument.
-      return state;
+    snapshot(forPlayerId: string | null): MatchState {
+      return projectSnapshot(state, forPlayerId, kb.now());
     },
 
-    onPlayerJoined(player: PlayerInfo): Patch | null {
-      addPlayer(state, player);
+    /**
+     * Deadline detection. `dtMs` is ignored on purpose: ticks are coalesced and
+     * dropped under load, so accumulating deltas would drift, while comparing
+     * `kb.now()` against an absolute `phaseExpiresAt` cannot.
+     *
+     * Returns `null` on the overwhelming majority of ticks, and that matters: in
+     * per-recipient mode a non-null return costs one `snapshot()` invocation and
+     * one frame PER MEMBER.
+     */
+    tick(_dtMs: number): MatchState | null {
+      const previousPhase = state.phase;
+      const now = kb.now();
+      if (!tickGame(state, now)) return null;
+      if (state.phase !== previousPhase) {
+        updateJoinGate();
+        if (state.phase === "GameOver") {
+          kb.log.info(`spardle match finished; winner ${String(state.winnerId)}`);
+        }
+      }
+      return projectSnapshot(state, null, now);
+    },
+
+    onPlayerJoined(player: PlayerInfo): null {
+      handlePlayerJoined(state, player);
       updateJoinGate();
       return null; // the server re-broadcasts state after every roster change
     },
 
-    onPlayerLeft(playerId: string): Patch | null {
-      removePlayer(state, playerId);
+    onPlayerLeft(playerId: string): null {
+      const { newOwnerId } = handlePlayerLeft(state, playerId, kb.now());
 
       // OWNER SUCCESSION. The owner holds the lobby powers (kick, open/close) and
-      // is NOT the authority — that's this module. When the owner leaves the game
-      // keeps running; the platform ships the primitive and we choose the policy:
-      // promote the longest-standing remaining member. A module that never calls
-      // setOwner simply runs owner-less, which is allowed.
-      if (playerId === ownerId && state.players.length > 0) {
-        ownerId = state.players[0].id;
-        kb.setOwner(ownerId);
-        kb.log.info(`owner left; promoted ${ownerId}`);
+      // in this game also the legacy "host" role — start, settings, return to
+      // lobby. The platform ships the primitive and the policy is ours: promote the
+      // longest-standing remaining member. `handlePlayerLeft` has already moved our
+      // own `ownerId`; this tells the platform so `isOwner` matches on the clients.
+      if (newOwnerId !== null) {
+        kb.setOwner(newOwnerId);
+        kb.log.info(`spardle owner left; promoted ${newOwnerId}`);
       }
 
       updateJoinGate();
@@ -85,8 +152,14 @@ export function createAuthority(kb: Kb): Authority {
 }
 
 /**
- * Broadcast mode (no hidden information) and no server tick — this demo is
- * event-driven, so exporting no `tick` means the server creates no timer at all.
- * A real-time game would export `tick(dtMs)` and set `tickHz` here.
+ * Per-recipient projections, because this is a hidden-information game: every
+ * client must see its own board with letters and everyone else's without, and none
+ * of them may see the answer or the queue of future answers.
+ *
+ * `tickHz: 2` is all the game needs — the only thing `tick` does is notice that a
+ * round-intro, round-timer or results deadline has passed, and half a second of
+ * granularity is invisible against a 3-minute round. The platform clamps to 20, but
+ * a high rate is actively expensive here: every tick that returns non-null fans out
+ * to one projection and one frame per member.
  */
-export const config: AuthorityConfig = {};
+export const config: AuthorityConfig = { perRecipient: true, tickHz: 2 };

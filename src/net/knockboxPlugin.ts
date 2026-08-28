@@ -27,17 +27,26 @@ import KnockBoxCore from "../../addons/knockbox/kb-core.js";
 import KnockBoxPluginImport from "../../addons/knockbox/knockbox-plugin.js";
 import KnockBoxLocalImport from "../../addons/knockbox/knockbox-local.js";
 /*
- * NOTE: this pulls the authority module into the CLIENT bundle.
+ * THIS PULLS THE AUTHORITY MODULE INTO THE CLIENT BUNDLE, AND THAT IS CORRECT HERE.
  *
- * Fine for this template — its rules hold no secrets. It is NOT fine for a
- * hidden-information game (secret roles, hands, an answer word): the real server
- * deliberately never serves `authority.js` to clients, and importing it here would
- * hand every player the secret anyway. For those games, use the URL form instead —
- * `authority: "./authority.js"` — which the local peer fetches, import-scans and
- * dynamic-imports at runtime; put a dev copy in `public/` so it is served locally
- * but is not statically reachable from the client graph.
+ * The template warns against it for hidden-information games, and Spardle certainly
+ * is one — but the warning is about a module that CONTAINS a secret (a hard-coded
+ * answer list, a role table). Spardle's answer is drawn at run time from
+ * `kb.words`, which only the server has, and in `platform` mode the client's copy
+ * of `createAuthority` is never invoked: the real server runs its own. So shipping
+ * the RULES to the client costs nothing — they are the same rules a player could
+ * read off the screen.
+ *
+ * Solo and local-tab need the static import, because there is no server and the
+ * emulated authority actor has to come from somewhere. In those modes the answer is
+ * necessarily in the browser's memory; that is a property of testing without a
+ * server, not of this import.
+ *
+ * The URL form (`authority: "./authority.js"`) would be the alternative, and it is
+ * the right call for a game whose module embeds the secret. It costs a hand-built
+ * dev copy under `public/` and a fetch at start-up, for no benefit here.
  */
-import { createAuthority } from "../authority/authority";
+import { config as authorityConfig, createAuthority } from "../authority/authority";
 import type { KnockBoxLocalOptions } from "../../addons/knockbox/knockbox-phaser";
 import type { LaunchMode } from "./launch";
 
@@ -67,10 +76,27 @@ export function knockboxPluginConfig(mode: LaunchMode): Record<string, unknown> 
       : null;
   }
 
-  // solo and local-tab: emulate the server actor in-process with the real module.
+  // solo and local-tab: emulate the server actor in-process with the real module,
+  // backed by the same two dictionaries GAME.json declares as `authorityWords`.
+  //
+  // BOTH KEYS MUST APPEAR HERE. The module queries `nyt` and `full` independently —
+  // `nyt` is a word source and the pool checked when dictionary fallback is off,
+  // `full` is every validity check — so omitting one gives an empty pool locally and
+  // a working one on the real server, which is the worst possible way to find out.
+  //
+  // The URLs are the CLIENT-SERVED copies under `public/assets/`, which is where
+  // Vite puts them; the manifest points the server at the same paths inside the
+  // build. On the real platform those paths are 404ed for clients by
+  // `GameOriginAssetGate` — which is fine, because only these two server-less modes
+  // ever fetch them.
   const data: KnockBoxLocalOptions = {
     mode: mode === "local-tab" ? "tab" : "solo",
     authority: createAuthority,
+    authorityConfig,
+    words: {
+      nyt: { url: "assets/words-nyt.txt", caseInsensitive: true },
+      full: { url: "assets/words-full.txt", caseInsensitive: true },
+    },
   };
   return LocalPlugin
     ? { key: "KnockBox", plugin: LocalPlugin, start: true, mapping: "knockbox", data }

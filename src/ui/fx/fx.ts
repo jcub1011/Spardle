@@ -89,10 +89,26 @@ class Fx {
   }
 
   /** Particle burst centered on a screen point or DOM rect. intensity 0..1. */
-  burstAt(target: Rectish | [number, number], intensity = 0.5, color: number = COLORS.cyan): void {
+  burstAt(target: Rectish | [number, number], intensity = 0.5, color: number = COLORS.mint): void {
     if (!this.scene || prefersReducedMotion()) return;
     const [x, y] = Array.isArray(target) ? target : this.center(target);
     this.scene.burstAt(x, y, intensity, color);
+  }
+
+  /**
+   * Multi-coloured celebration blast, for winning the match.
+   *
+   * Defaults to the bottom-centre of the viewport so the confetti arcs UP across
+   * the podium, which is where the eye already is.
+   */
+  confetti(target?: Rectish | [number, number], count = 60): void {
+    if (!this.scene || prefersReducedMotion()) return;
+    const [x, y] = target
+      ? Array.isArray(target)
+        ? target
+        : this.center(target)
+      : [window.innerWidth / 2, window.innerHeight * 0.9];
+    this.scene.confettiCannon(x, y, count);
   }
 
   /** Shake an element. intensity 0..1. Defaults to the UI root. */

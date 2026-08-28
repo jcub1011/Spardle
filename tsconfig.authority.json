@@ -13,10 +13,23 @@
     "types": [],
     "noEmit": true
   },
+  // Every module the authority's import graph reaches. Adding a file to
+  // `src/game/` that `authority.ts` imports WITHOUT listing it here silently drops
+  // it out of the guard, so it could reference `document` and still typecheck.
+  // `ranking.ts` and `view.ts` are absent on purpose: they are client-only.
   "include": [
     "src/authority/kb.ts",
     "src/authority/authority.ts",
     "src/game/types.ts",
-    "src/game/rules.ts"
+    "src/game/state.ts",
+    "src/game/settings.ts",
+    "src/game/encode.ts",
+    "src/game/evaluate.ts",
+    "src/game/validate.ts",
+    "src/game/scoring.ts",
+    "src/game/words.ts",
+    "src/game/wordQueue.ts",
+    "src/game/rules.ts",
+    "src/game/project.ts"
   ]
 }

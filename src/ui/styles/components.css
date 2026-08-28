@@ -1,0 +1,782 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   SPARDLE — reusable components: header, grid, keyboard, timer, leaders panel,
+   mini-boards, toast, ring countdown, settings drawer.
+   Ported from the legacy plugin's scoped Components/*.razor.css.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Header ──────────────────────────────────────────────────────────────── */
+
+.spd-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem clamp(0.75rem, 3vw, 1.5rem);
+  background: var(--spd-bg-panel);
+  border-bottom: 2px solid #000;
+  backdrop-filter: blur(8px);
+  flex: 0 0 auto;
+  z-index: 4;
+}
+
+.spd-wordmark {
+  font-family: var(--spd-font-display);
+  font-size: clamp(1.1rem, 4vw, 1.6rem);
+  letter-spacing: 0.06em;
+  text-shadow: 2px 2px 0 #000;
+  white-space: nowrap;
+}
+.spd-wordmark .spar {
+  color: var(--spd-player-a);
+}
+.spd-wordmark .dash {
+  color: var(--spd-ink);
+}
+.spd-wordmark .dle {
+  color: var(--spd-danger);
+}
+
+.spd-header-center,
+.spd-header-right {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.4rem, 2vw, 0.75rem);
+}
+
+.spd-round-pill {
+  font-family: var(--spd-font-tile);
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--spd-ink-dim);
+  white-space: nowrap;
+}
+.spd-round-pill b {
+  color: var(--spd-ink);
+}
+
+/* High-contrast toggle: a labelled pill with a status dot. */
+.spd-hc-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  font-family: var(--spd-font-tile);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--spd-ink-dim);
+  background: transparent;
+  border: 2px solid var(--spd-border-strong);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.spd-hc-toggle .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--spd-ink-mute);
+}
+.spd-hc-toggle.is-on {
+  color: var(--spd-ink);
+  border-color: var(--spd-hc-correct);
+}
+.spd-hc-toggle.is-on .dot {
+  background: var(--spd-hc-correct);
+  box-shadow: 0 0 8px var(--spd-hc-correct-glow);
+}
+
+/* ── The board ───────────────────────────────────────────────────────────
+   THE SCALING RULE. The grid must fit any word from 1 to 64 letters and any
+   allowance from 6 to 17 rows, on a phone or a shared TV. `--spd-tile-size` is
+   derived from CONTAINER-query units so it responds to the space the board
+   actually got rather than to the viewport — which matters because the LEADERS
+   panel takes a variable slice of the width. Ported from SpardleGrid.razor.css. */
+
+.spd-board {
+  container-type: size;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(0.25rem, 1vh, 0.75rem);
+}
+
+.spd-grid {
+  --spd-gap: clamp(3px, 0.5cqw, 8px);
+  --spd-tile-size: min(
+    calc((100cqw - (var(--spd-cols) - 1) * var(--spd-gap)) / var(--spd-cols)),
+    calc((100cqh - (var(--spd-rows) - 1) * var(--spd-gap)) / var(--spd-rows)),
+    70px
+  );
+  /* The hard drop-shadow scales with the tile so a 12px tile is not swamped. */
+  --spd-tile-shadow: max(1px, calc(var(--spd-tile-size) * 0.07));
+  display: grid;
+  gap: var(--spd-gap);
+  perspective: 800px;
+}
+
+.spd-grid-row {
+  display: grid;
+  grid-template-columns: repeat(var(--spd-cols), var(--spd-tile-size));
+  gap: var(--spd-gap);
+}
+
+/* The row you are typing into. */
+.spd-grid-row.is-current {
+  animation: spd-row-current 2.2s ease-in-out infinite;
+  border-radius: 3px;
+}
+/* An invalid submission shakes only the current row. */
+.spd-grid-row.is-invalid {
+  animation: spd-shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+/* Rows below the current one are dimmed rather than hidden. */
+.spd-grid-row.is-future {
+  opacity: 0.65;
+}
+/* A solved row keeps glowing. */
+.spd-grid-row.is-solved .spd-tile {
+  animation: spd-pulse-correct 1.1s ease-in-out 0.6s 2;
+}
+
+.spd-tile {
+  width: var(--spd-tile-size);
+  height: var(--spd-tile-size);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--spd-font-tile);
+  font-weight: 700;
+  font-size: calc(var(--spd-tile-size) * 0.52);
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--spd-ink);
+  background: var(--spd-empty);
+  border: max(1px, calc(var(--spd-tile-size) * 0.04)) solid var(--spd-empty-border);
+  border-radius: 3px;
+  box-shadow: calc(var(--spd-tile-shadow) * 0.6) calc(var(--spd-tile-shadow) * 0.6) 0
+    rgba(0, 0, 0, 0.5);
+  user-select: none;
+  transform-style: preserve-3d;
+}
+
+/* A tile with a letter typed but not yet submitted. */
+.spd-tile.is-filled {
+  background: var(--spd-bg-2);
+  border-color: var(--spd-border-strong);
+}
+.spd-tile.is-filled > span {
+  animation: spd-bounce-in 0.12s ease;
+  display: block;
+}
+
+/*
+ * RESTING colours. Also the reason the reveal animations below use
+ * `forwards`: under `prefers-reduced-motion` the animation is squashed to
+ * 0.01ms, lands on its 100% frame, and agrees with these — so a tile always
+ * ends up the right colour whether it flipped to get there or not.
+ */
+.spd-tile.is-correct {
+  background: var(--spd-correct);
+  color: var(--spd-correct-ink);
+  border-color: #000;
+}
+.spd-tile.is-present {
+  background: var(--spd-present);
+  color: var(--spd-present-ink);
+  border-color: #000;
+}
+.spd-tile.is-absent {
+  background: var(--spd-absent);
+  color: var(--spd-absent-ink);
+  border-color: transparent;
+}
+
+/* The reveal: flip plus a colour swap timed to the flip's edge-on midpoint, so
+   the new colour is never visible before the tile turns. Staggered per column. */
+.spd-tile.is-revealing {
+  animation:
+    spd-flip 0.55s ease var(--spd-reveal-delay, 0ms) forwards,
+    var(--spd-reveal-anim) 0.55s ease var(--spd-reveal-delay, 0ms) forwards;
+}
+.spd-tile.is-revealing.is-correct {
+  --spd-reveal-anim: spd-reveal-correct;
+}
+.spd-tile.is-revealing.is-present {
+  --spd-reveal-anim: spd-reveal-present;
+}
+.spd-tile.is-revealing.is-absent {
+  --spd-reveal-anim: spd-reveal-absent;
+}
+
+/* ── The legacy view bar ─────────────────────────────────────────────────
+   `A _ _ L _` — the greens found so far, in a plain row. Shown only for words
+   longer than 5, where the grid gets too small to read at a glance. */
+
+.spd-legacy-bar {
+  flex: 0 0 auto;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 0.35rem clamp(0.5rem, 2vw, 1rem);
+  font-family: var(--spd-font-tile);
+  font-size: clamp(0.8rem, 2.2vw, 1.1rem);
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-align: center;
+  color: var(--spd-ink-mute);
+  scrollbar-width: thin;
+}
+.spd-legacy-bar b {
+  color: var(--spd-correct);
+  text-shadow: 0 0 10px var(--spd-correct-glow);
+}
+
+/* ── Keyboard ────────────────────────────────────────────────────────────
+   Per-key state is the BEST status that letter has ever earned, so a key never
+   goes backwards from green to grey. Ported from SpardleKeyboard.razor.css. */
+
+.spd-keyboard {
+  flex: 0 0 auto;
+  display: grid;
+  gap: clamp(4px, 0.8vh, 8px);
+  justify-items: center;
+  padding: clamp(0.35rem, 1.2vh, 0.8rem) clamp(0.25rem, 1vw, 0.75rem)
+    calc(clamp(0.35rem, 1.2vh, 0.8rem) + env(safe-area-inset-bottom, 0px));
+}
+
+.spd-keyboard-row {
+  display: flex;
+  gap: clamp(3px, 0.7vw, 6px);
+  justify-content: center;
+  width: 100%;
+}
+
+.spd-key {
+  flex: 0 1 clamp(30px, 9vw, 56px);
+  height: clamp(36px, 5.5vh, 52px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--spd-font-tile);
+  font-size: clamp(0.7rem, 2.2vw, 1rem);
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--spd-ink);
+  background: var(--spd-bg-2);
+  border: 2px solid #000;
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 #000;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.spd-key:active:not(:disabled) {
+  animation: spd-key-press 0.12s ease;
+}
+.spd-key:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.spd-key.is-correct {
+  background: var(--spd-correct);
+  color: var(--spd-correct-ink);
+}
+.spd-key.is-present {
+  background: var(--spd-present);
+  color: var(--spd-present-ink);
+}
+.spd-key.is-absent {
+  background: var(--spd-absent);
+  color: var(--spd-absent-ink);
+  opacity: 0.35;
+}
+
+.spd-key-wide {
+  flex: 0 1 clamp(48px, 14vw, 88px);
+  font-family: var(--spd-font-display);
+  font-size: clamp(0.6rem, 1.8vw, 0.8rem);
+  letter-spacing: 0.06em;
+}
+.spd-key-enter {
+  background: var(--spd-correct);
+  color: var(--spd-correct-ink);
+}
+.spd-key-back {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+@media (max-width: 480px) {
+  .spd-key {
+    flex: 0 1 clamp(26px, 8.6vw, 40px);
+  }
+}
+
+/* ── Round timer ─────────────────────────────────────────────────────────
+   A fill bar plus tabular digits. Under 10 seconds it turns crimson and
+   pulses. Ported from SpardleRoundTimer.razor.css. */
+
+.spd-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 4px 10px;
+  min-width: clamp(110px, 22vw, 190px);
+  background: var(--spd-bg-panel-solid);
+  border: 2px solid var(--spd-border-strong);
+  border-radius: 4px;
+  position: relative;
+  overflow: hidden;
+}
+.spd-timer-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(
+    90deg,
+    var(--spd-correct) 0%,
+    var(--spd-warn) 65%,
+    var(--spd-danger) 100%
+  );
+  opacity: 0.22;
+  transition: width 0.15s linear;
+}
+.spd-timer-label {
+  position: relative;
+  font-family: var(--spd-font-tile);
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.spd-timer.is-urgent {
+  border-color: var(--spd-danger);
+  animation: spd-pulse-danger 0.9s ease-in-out infinite;
+}
+.spd-timer.is-urgent .spd-timer-label {
+  color: var(--spd-danger);
+}
+.spd-timer.is-unlimited .spd-timer-label {
+  color: var(--spd-ink-dim);
+  letter-spacing: 0.16em;
+  font-size: 0.7rem;
+}
+
+/* ── Ring countdown ──────────────────────────────────────────────────────
+   The SVG dial on the round-intro and results screens. */
+
+.spd-ring {
+  position: relative;
+  width: clamp(88px, 22vw, 132px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.spd-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.spd-ring circle {
+  fill: none;
+  stroke-width: 7;
+}
+.spd-ring .track {
+  stroke: rgba(255, 255, 255, 0.1);
+}
+.spd-ring .arc {
+  stroke: var(--spd-warn);
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px var(--spd-present-glow));
+  transition: stroke-dashoffset 0.2s linear;
+}
+.spd-ring-digit {
+  position: relative;
+  font-family: var(--spd-font-display);
+  font-size: clamp(1.8rem, 7vw, 2.8rem);
+  line-height: 1;
+  text-shadow: 2px 2px 0 #000;
+}
+
+/* ── LEADERS panel ───────────────────────────────────────────────────────
+   Top five plus your own row if you fall outside it. Ported from
+   SpardleOpponentsPanel.razor.css. */
+
+.spd-leaders {
+  width: clamp(180px, 20vw, 240px);
+  flex: 0 0 auto;
+  align-self: start;
+  padding: 0.6rem;
+  background: var(--spd-bg-panel);
+  border: 2px solid #000;
+  border-radius: 4px;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(6px);
+  animation: spd-mount-right 0.35s cubic-bezier(0.16, 1, 0.3, 1) 0.26s both;
+}
+.spd-leaders-title {
+  font-family: var(--spd-font-display);
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+  color: var(--spd-ink-dim);
+  margin: 0 0 0.5rem;
+}
+.spd-leaders-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+}
+.spd-leader {
+  display: grid;
+  grid-template-columns: 1.4rem 1fr auto auto;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  font-size: 0.78rem;
+}
+.spd-leader-rank {
+  font-family: var(--spd-font-display);
+  font-size: 0.8rem;
+  text-align: center;
+  color: var(--spd-ink-mute);
+}
+.spd-leader:nth-child(1) .spd-leader-rank {
+  color: var(--spd-gold);
+}
+.spd-leader:nth-child(2) .spd-leader-rank {
+  color: var(--spd-silver);
+}
+.spd-leader:nth-child(3) .spd-leader-rank {
+  color: var(--spd-bronze);
+}
+.spd-leader-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.spd-leader-badge {
+  font-family: var(--spd-font-tile);
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  font-variant-numeric: tabular-nums;
+}
+.spd-leader-score {
+  font-family: var(--spd-font-tile);
+  font-size: 0.72rem;
+  color: var(--spd-ink-dim);
+  font-variant-numeric: tabular-nums;
+  min-width: 1.6rem;
+  text-align: right;
+}
+.spd-leader.is-solved {
+  background: rgba(20, 241, 149, 0.1);
+}
+.spd-leader.is-solved .spd-leader-badge {
+  background: var(--spd-correct);
+  color: var(--spd-correct-ink);
+}
+.spd-leader.is-dnf {
+  opacity: 0.55;
+}
+.spd-leader.is-dnf .spd-leader-name {
+  text-decoration: line-through;
+}
+.spd-leader.is-dnf .spd-leader-badge {
+  background: var(--spd-danger);
+  color: #fff;
+}
+.spd-leader.is-me {
+  border-color: var(--spd-player-a);
+  background: rgba(0, 209, 255, 0.1);
+}
+.spd-leaders-gap {
+  text-align: center;
+  color: var(--spd-ink-mute);
+  font-size: 0.7rem;
+  letter-spacing: 0.3em;
+}
+
+/* ── Mini-board (letterless) ─────────────────────────────────────────────
+   The observer gallery's per-player board. NO letters — which is both the
+   legacy presentation and the reason a rival's solved row cannot spoil the
+   answer. */
+
+/*
+ * `1fr` columns divide the row's width, so the board needs a width to divide —
+ * without one the tracks collapse to min-content and the whole board renders as a
+ * few pixels of dots. `max-width` then caps the tile size so a short word does not
+ * blow up into a second full-size board on the card.
+ */
+.spd-mini {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  max-width: calc(var(--spd-cols) * 20px);
+  margin-inline: auto;
+}
+.spd-mini-row {
+  display: grid;
+  grid-template-columns: repeat(var(--spd-cols), 1fr);
+  gap: 2px;
+}
+.spd-mini-tile {
+  aspect-ratio: 1;
+  border-radius: 1px;
+  background: var(--spd-empty);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.spd-mini-tile.is-correct {
+  background: var(--spd-correct);
+  border-color: transparent;
+}
+.spd-mini-tile.is-present {
+  background: var(--spd-present);
+  border-color: transparent;
+}
+.spd-mini-tile.is-absent {
+  background: var(--spd-absent);
+  border-color: transparent;
+}
+
+/* ── Toast ───────────────────────────────────────────────────────────────
+   Carries the authority's rejection message. Ported from
+   SpardleToast.razor.css. */
+
+.spd-toast {
+  position: fixed;
+  top: calc(3.5rem + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  max-width: min(90vw, 30rem);
+  font-family: var(--spd-font-body);
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--spd-ink);
+  background: var(--spd-bg-panel-solid);
+  border: 2px solid var(--spd-border-strong);
+  border-radius: 999px;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.7);
+  animation: spd-slam-subtle 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+  pointer-events: none;
+}
+.spd-toast-danger {
+  border-color: var(--spd-danger);
+}
+.spd-toast-warn {
+  border-color: var(--spd-warn);
+}
+.spd-toast-success {
+  border-color: var(--spd-correct);
+}
+.spd-toast-icon {
+  font-size: 1rem;
+}
+
+/* ── Settings drawer ─────────────────────────────────────────────────────
+   Owner-only. Ported from the Match Rules aside in SpardleLobbyPhase. */
+
+.spd-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 14;
+  background: rgba(4, 6, 14, 0.55);
+  backdrop-filter: blur(3px);
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.spd-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 15;
+  width: min(440px, 95vw);
+  display: flex;
+  flex-direction: column;
+  background: var(--spd-bg-1);
+  border-left: 3px solid var(--spd-player-a);
+  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.6);
+  transform: translateX(100%);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.spd-drawer.is-open {
+  transform: translateX(0);
+}
+
+.spd-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.1rem;
+  border-bottom: 2px solid #000;
+  flex: 0 0 auto;
+}
+.spd-drawer-title {
+  margin: 0;
+  font-family: var(--spd-font-display);
+  font-size: 1.1rem;
+  letter-spacing: 0.06em;
+}
+.spd-drawer-close {
+  background: transparent;
+  border: 2px solid var(--spd-border-strong);
+  border-radius: 4px;
+  color: var(--spd-ink);
+  width: 32px;
+  height: 32px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.spd-drawer-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 1rem 1.1rem 2rem;
+  display: grid;
+  gap: 1.5rem;
+}
+.spd-drawer-foot {
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--spd-border);
+}
+
+.spd-section-title {
+  margin: 0 0 0.6rem;
+  font-family: var(--spd-font-display);
+  font-size: 0.8rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--spd-warn);
+}
+
+.spd-field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.7rem;
+}
+.spd-field {
+  display: grid;
+  gap: 4px;
+  font-size: 0.78rem;
+}
+.spd-field > span {
+  color: var(--spd-ink-dim);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: 700;
+  font-size: 0.68rem;
+}
+.spd-field-full {
+  grid-column: 1 / -1;
+}
+.spd-field-row {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+.spd-field-row > span {
+  grid-column: 1;
+}
+
+.spd-field select,
+.spd-field input[type="number"],
+.spd-field textarea {
+  font-family: var(--spd-font-body);
+  font-size: 0.85rem;
+  color: var(--spd-ink);
+  background: var(--spd-bg-panel-solid);
+  border: 2px solid var(--spd-border-strong);
+  border-radius: 4px;
+  padding: 7px 9px;
+  width: 100%;
+}
+.spd-field textarea {
+  font-family: var(--spd-font-tile);
+  resize: vertical;
+  min-height: 6rem;
+}
+.spd-field input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--spd-correct);
+  cursor: pointer;
+}
+.spd-field select:disabled,
+.spd-field input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.spd-hint {
+  margin: 0.3rem 0 0;
+  font-size: 0.7rem;
+  color: var(--spd-ink-mute);
+  letter-spacing: 0.04em;
+}
+.spd-hint-error {
+  color: var(--spd-danger);
+}
+.spd-hint-ok {
+  color: var(--spd-correct);
+}
+
+/* CSV picker: a styled label wrapping a hidden file input. */
+.spd-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.spd-file input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.spd-file-button {
+  font-family: var(--spd-font-display);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 7px 12px;
+  background: var(--spd-bg-2);
+  border: 2px solid #000;
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 #000;
+  cursor: pointer;
+}
+.spd-file-name {
+  font-family: var(--spd-font-tile);
+  font-size: 0.7rem;
+  color: var(--spd-ink-mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 12rem;
+}

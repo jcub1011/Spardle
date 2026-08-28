@@ -6,20 +6,29 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#06080f" />
-    <title>KnockBox Game</title>
+    <meta name="theme-color" content="#070912" />
+    <title>Spardle</title>
+
+    <!-- The arena's three faces: Bowlby One SC for display, JetBrains Mono for
+         tiles (tabular, so a countdown does not jitter), Manrope for body. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Bowlby+One+SC&family=JetBrains+Mono:wght@500;700&family=Manrope:wght@400;600;800&display=swap"
+    />
   </head>
   <body>
     <!-- Phaser FX canvas: full-window overlay ABOVE the UI, click-through. -->
     <div id="fx" aria-hidden="true"></div>
 
     <!-- The DOM UI (Lit, light DOM). -->
-    <game-app></game-app>
+    <spardle-app></spardle-app>
 
     <!-- First-paint loading screen; removed by main.ts once the app is ready. -->
     <div id="boot">
-      <div class="boot-mark">KNOCK<span>BOX</span></div>
-      <div class="boot-sub">loading…</div>
+      <div class="boot-mark">SPAR<span>–</span><em>DLE</em></div>
+      <div class="boot-sub">entering the arena…</div>
       <div class="boot-bar"><i></i></div>
     </div>
 

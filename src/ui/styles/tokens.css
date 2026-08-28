@@ -1,15 +1,81 @@
-/* Design tokens — colors, fonts, motion. Grow as the visual language develops. */
-:root {
-  --bg: #06080f;
-  --fg: #e8ecf6;
-  --muted: #8b93a7;
-  --accent: #00e5ff;
-  --accent-2: #ff2e8b;
+/* ═══════════════════════════════════════════════════════════════════════════
+   SPARDLE — "The Arena" theme tokens.
+   Ported from the legacy plugin's wwwroot/css/spardle-theme.css.
+   ═══════════════════════════════════════════════════════════════════════════ */
 
-  --font-ui:
-    "Chakra Petch", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+:root {
+  /* ── Surfaces ─────────────────────────────────────────────────────── */
+  --spd-bg-0: #070912;
+  --spd-bg-1: #0f1426;
+  --spd-bg-2: #1a1f3b;
+  --spd-bg-panel: rgba(22, 27, 51, 0.72);
+  --spd-bg-panel-solid: #161b33;
+  --spd-border: rgba(255, 255, 255, 0.08);
+  --spd-border-strong: rgba(255, 255, 255, 0.18);
+
+  /* ── Tile states ──────────────────────────────────────────────────── */
+  --spd-correct: #14f195;
+  --spd-correct-ink: #042418;
+  --spd-correct-glow: rgba(20, 241, 149, 0.55);
+  --spd-present: #ffae00;
+  --spd-present-ink: #2a1900;
+  --spd-present-glow: rgba(255, 174, 0, 0.5);
+  --spd-absent: #2a2f4a;
+  --spd-absent-ink: rgba(244, 246, 255, 0.55);
+  --spd-empty: #161b33;
+  --spd-empty-border: rgba(255, 255, 255, 0.1);
+
+  /* ── Competitive accents ──────────────────────────────────────────── */
+  --spd-player-a: #00d1ff;
+  --spd-player-b: #ff2e63;
+  --spd-player-c: #b97bff;
+  --spd-player-d: #ffde3a;
+  --spd-danger: #ff2e63;
+  --spd-warn: #ffae00;
+  --spd-gold: #ffd447;
+  --spd-silver: #cfd4e8;
+  --spd-bronze: #e08a4a;
+
+  /* ── Text ─────────────────────────────────────────────────────────── */
+  --spd-ink: #f4f6ff;
+  --spd-ink-dim: rgba(244, 246, 255, 0.64);
+  --spd-ink-mute: rgba(244, 246, 255, 0.36);
+
+  /* ── Accessibility (high-contrast) ────────────────────────────────── */
+  --spd-hc-correct: #3b82f6;
+  --spd-hc-correct-glow: rgba(59, 130, 246, 0.55);
+  --spd-hc-present: #ef4444;
+  --spd-hc-present-glow: rgba(239, 68, 68, 0.55);
+
+  /* ── Typography ───────────────────────────────────────────────────── */
+  --spd-font-display: "Bowlby One SC", "Bowlby One", "Anton", Impact, sans-serif;
+  --spd-font-tile: "JetBrains Mono", "IBM Plex Mono", "Courier New", monospace;
+  --spd-font-body: "Manrope", "Be Vietnam Pro", system-ui, sans-serif;
+
+  /* Aliases the template's shell + FX layer already reference. */
+  --bg: var(--spd-bg-0);
+  --fg: var(--spd-ink);
+  --muted: var(--spd-ink-dim);
+  --accent: var(--spd-player-a);
+  --accent-2: var(--spd-player-b);
+  --font-ui: var(--spd-font-body);
+  --font-mono: var(--spd-font-tile);
 
   /* Per-element shake amplitude, set by fx.shake(). */
   --shake: 0px;
+}
+
+/*
+ * High-contrast mode for colour vision deficiency. Applied to <html> from
+ * localStorage, so it is PER CLIENT and never part of shared state — one player
+ * turning it on must not repaint anyone else's board. (The legacy stored it under
+ * the same `spardle:hc` key.)
+ */
+.spd-hc {
+  --spd-correct: var(--spd-hc-correct);
+  --spd-correct-ink: #fff;
+  --spd-correct-glow: var(--spd-hc-correct-glow);
+  --spd-present: var(--spd-hc-present);
+  --spd-present-ink: #fff;
+  --spd-present-glow: var(--spd-hc-present-glow);
 }

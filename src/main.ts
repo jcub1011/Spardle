@@ -10,9 +10,9 @@ import { attachKnockBoxSink, createLogger } from "./log";
 import { detectLaunch } from "./net/launch";
 import { AuthorityController } from "./net/authorityController";
 import { fx } from "./ui/fx/fx";
-// Side-effect import registers <game-app>; the type import is erased at build.
-import "./ui/app/game-app";
-import type { GameApp } from "./ui/app/game-app";
+// Side-effect import registers <spardle-app>; the type import is erased at build.
+import "./ui/app/spardle-app";
+import type { SpardleApp } from "./ui/app/spardle-app";
 
 const log = createLogger("boot");
 
@@ -48,7 +48,7 @@ function boot(): void {
   // so anything that defers (a microtask, an element lifecycle hook) risks missing
   // it. AuthorityController also carries a re-request guard for the same reason.
   const net = fx.knockbox();
-  const app = document.querySelector("game-app") as GameApp;
+  const app = document.querySelector("spardle-app") as SpardleApp;
   app.launchMode = launchMode;
   fx.setShakeTarget(app);
 

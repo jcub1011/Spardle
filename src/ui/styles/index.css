@@ -1,2 +1,10 @@
+/*
+ * The single global stylesheet. Order matters: tokens define the custom
+ * properties everything else reads, and `spardle.css` defines the keyframes the
+ * component and view rules reference.
+ */
 @import "./tokens.css";
 @import "./base.css";
+@import "./spardle.css";
+@import "./components.css";
+@import "./views.css";

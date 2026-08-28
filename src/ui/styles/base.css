@@ -1,4 +1,11 @@
-/* Global shell + reset. Light DOM, so these styles reach every component. */
+/*
+ * Global shell + reset. LIGHT DOM, so these styles reach every component.
+ *
+ * That is the reason the whole UI uses light DOM rather than shadow DOM: nearly
+ * every animation below is a document-level `@keyframes`, and keyframes DO NOT
+ * cross a shadow boundary. A component with `static styles` and a shadow root
+ * would reference `spd-flip` and silently animate nothing.
+ */
 
 *,
 *::before,
@@ -13,9 +20,9 @@ body {
 }
 
 body {
-  background: var(--bg);
-  color: var(--fg);
-  font-family: var(--font-ui);
+  background: var(--spd-bg-0);
+  color: var(--spd-ink);
+  font-family: var(--spd-font-body);
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
 }
@@ -32,73 +39,49 @@ body {
 }
 
 /* The app shell sits below the FX layer and owns all interaction. */
-game-app {
+spardle-app {
   position: fixed;
   inset: 0;
   z-index: 1;
-  display: grid;
-  place-items: center;
+  display: block;
+  overflow: hidden;
 }
 
-.game-shell {
-  text-align: center;
-  display: grid;
-  gap: 0.75rem;
-  padding: 2rem;
-}
-.game-shell h1 {
-  margin: 0;
-  font-size: clamp(2rem, 8vw, 4rem);
-  letter-spacing: 0.04em;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.game-sub {
-  margin: 0;
-  color: var(--muted);
-  font-family: var(--font-mono);
-}
-.game-score {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 1.25rem;
+/* ── The arena backdrop ────────────────────────────────────────────────
+   Two radial washes over a vertical gradient, plus a fixed diagonal hairline
+   overlay at low opacity. Ported from the legacy `.spd-page`. */
+.spd-page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(circle at 18% 8%, rgba(0, 209, 255, 0.14), transparent 45%),
+    radial-gradient(circle at 82% 92%, rgba(255, 46, 99, 0.12), transparent 45%),
+    linear-gradient(180deg, var(--spd-bg-1) 0%, var(--spd-bg-0) 100%);
+  overflow: hidden;
 }
 
-/* Replicated scoreboard — rendered straight from the state the authority published. */
-.game-scores {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 0.25rem;
-  font-family: var(--font-mono);
-  color: var(--muted);
-}
-.game-scores li.is-me {
-  color: var(--fg);
-  font-weight: 600;
-}
-.game-shell button {
-  justify-self: center;
-  padding: 0.6rem 1.4rem;
-  border: 1px solid var(--accent);
-  border-radius: 0.5rem;
-  background: transparent;
-  color: var(--accent);
-  font: inherit;
-  cursor: pointer;
-}
-.game-shell button:hover {
-  background: rgba(0, 229, 255, 0.1);
+.spd-page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.018;
+  background: repeating-linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.9) 0 1px,
+    transparent 1px 7px
+  );
 }
 
-/* Screen-shake: nudges the element by the fx-set --shake amplitude. */
+/* ── Screen-shake ─────────────────────────────────────────────────────
+   Nudges the element by the amplitude fx.shake() sets. Distinct from
+   `spd-shake`, which is the per-ROW invalid-guess shake scaled to tile size. */
 .is-shaking {
-  animation: game-shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  animation: spd-screen-shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
-@keyframes game-shake {
+@keyframes spd-screen-shake {
   10%,
   90% {
     transform: translate(calc(var(--shake) * -0.4), 0);
@@ -112,15 +95,16 @@ game-app {
   }
 }
 
-/* First-paint loading splash; removed by main.ts. */
+/* ── First-paint loading splash; removed by main.ts ──────────────────── */
 #boot {
   position: fixed;
   inset: 0;
   z-index: 20;
   display: grid;
   place-content: center;
+  justify-items: center;
   gap: 1rem;
-  background: var(--bg);
+  background: var(--spd-bg-0);
   transition: opacity 0.6s ease;
 }
 #boot.is-done {
@@ -128,33 +112,42 @@ game-app {
   pointer-events: none;
 }
 .boot-mark {
-  font-size: 2rem;
-  letter-spacing: 0.1em;
-  font-weight: 700;
+  font-family: var(--spd-font-display);
+  font-size: clamp(1.8rem, 7vw, 3rem);
+  letter-spacing: 0.12em;
+  color: var(--spd-player-a);
+  text-shadow: 3px 3px 0 #000;
 }
 .boot-mark span {
-  color: var(--accent);
+  color: var(--spd-ink);
+}
+.boot-mark em {
+  color: var(--spd-danger);
+  font-style: normal;
 }
 .boot-sub {
-  color: var(--muted);
-  font-family: var(--font-mono);
+  color: var(--spd-ink-dim);
+  font-family: var(--spd-font-tile);
   text-align: center;
+  letter-spacing: 0.2em;
+  font-size: 0.8rem;
+  text-transform: uppercase;
 }
 .boot-bar {
   width: 220px;
-  height: 3px;
+  height: 4px;
   background: rgba(255, 255, 255, 0.1);
-  border-radius: 2px;
+  border: 2px solid #000;
   overflow: hidden;
 }
 .boot-bar i {
   display: block;
   height: 100%;
   width: 40%;
-  background: var(--accent);
-  animation: game-boot 1.1s ease-in-out infinite;
+  background: var(--spd-correct);
+  animation: spd-boot 1.1s ease-in-out infinite;
 }
-@keyframes game-boot {
+@keyframes spd-boot {
   0% {
     transform: translateX(-110%);
   }

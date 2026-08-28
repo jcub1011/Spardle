@@ -21,7 +21,7 @@ export default tseslint.config(
      * `process`, `console`, `fetch` and timers, which are undefined as far as the browser-facing
      * config above is concerned.
      */
-    files: ["scripts/**/*.mjs"],
+    files: ["scripts/**/*.mjs", "tools/**/*.mjs"],
     languageOptions: {
       globals: globals.node,
     },
@@ -52,7 +52,22 @@ export default tseslint.config(
      * bundle graph, where they would drag DOM references into a module that has
      * no DOM. Only relative, DOM-free project imports are allowed.
      */
-    files: ["src/authority/**/*.ts", "src/game/rules.ts", "src/game/types.ts"],
+    files: [
+      "src/authority/**/*.ts",
+      // Keep in sync with tsconfig.authority.json's `include`: these are the
+      // src/game modules the authority bundle actually contains.
+      "src/game/types.ts",
+      "src/game/state.ts",
+      "src/game/settings.ts",
+      "src/game/encode.ts",
+      "src/game/evaluate.ts",
+      "src/game/validate.ts",
+      "src/game/scoring.ts",
+      "src/game/words.ts",
+      "src/game/wordQueue.ts",
+      "src/game/rules.ts",
+      "src/game/project.ts",
+    ],
     ignores: ["src/authority/**/*.test.ts", "src/authority/fakeKb.ts"],
     rules: {
       "no-restricted-globals": [
